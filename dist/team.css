@@ -1,0 +1,64 @@
+.people-hero{background:var(--navy);color:#fff;overflow:hidden;position:relative;padding:78px 0 72px}
+.people-hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:45px;align-items:center}
+.people-hero .eyebrow,.people-delivery .eyebrow{color:#a3d3cf}
+.people-hero h1{font-size:clamp(3rem,6.15vw,6.8rem);line-height:.98;font-weight:600;letter-spacing:-.065em;margin-bottom:26px}
+.people-hero h1 em{font-style:normal;color:var(--orange)}
+.people-hero-copy>p:not(.eyebrow){font-size:clamp(1.05rem,1.5vw,1.3rem);color:#e0edeb;max-width:590px}
+.people-hero-media{border:1px solid #ffffff32;background:#0a2233;position:relative}
+.people-hero-media>.photo{width:100%;aspect-ratio:231/116}
+.people-media-caption{padding:10px 16px;font-size:.82rem;color:#d1e1df;border-bottom:1px solid #ffffff25}
+.people-media-note{display:grid;gap:7px;padding:23px;color:#dce9e7}
+.people-media-note strong{font-size:1.5rem;color:#fff}
+.director-card{background:#fff;border:1px solid #d4ded9;display:grid;grid-template-columns:.85fr 1.15fr;min-height:350px}
+.director-portrait{position:relative;min-height:350px;display:grid;place-items:center;background:repeating-linear-gradient(158deg,transparent 0,transparent 24px,#578b8b38 25px,transparent 26px),linear-gradient(135deg,#153b49,#10283d);overflow:hidden;color:#deeae8}
+.portrait-initials{font-size:clamp(6rem,12vw,12rem);font-weight:700;letter-spacing:-.09em;color:#c2dbd5;line-height:1}
+.portrait-label{position:absolute;bottom:20px;left:20px;font-size:.85rem;background:#10283d;border:1px solid #b0c7c5;padding:8px 12px}
+.director-copy{padding:clamp(26px,4.4vw,64px)}
+.director-copy h3{font-size:clamp(2.1rem,4.2vw,4rem);line-height:1.05}
+.director-role{font-size:1.2rem;color:var(--teal);font-weight:700;margin:8px 0 20px}
+.director-fields{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:18px 0;border-top:1px solid #d5dcd9;margin-bottom:17px}
+.director-fields span{font-size:.94rem;color:var(--muted);line-height:1.5}
+.director-fields strong{display:block;color:var(--navy);margin-bottom:5px}
+.team-note{background:#eeeee7;border-left:3px solid var(--teal);padding:17px 21px;margin:20px 0 32px;line-height:1.6;font-size:.96rem}
+.internal-grid,.partner-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.role-card{display:flex;flex-direction:column;border:1px solid #d1dad5;background:white;padding:26px;min-width:0}
+.role-card .eyebrow{font-size:.75rem;line-height:1.4;margin-bottom:12px}
+.role-card h3{font-size:clamp(1.35rem,2vw,1.9rem);margin-bottom:13px}
+.role-card p:not(.eyebrow){color:var(--muted);margin-bottom:16px}
+.role-card .role-placeholder{font-size:.83rem;padding:12px 0;margin:0 0 12px;border-top:1px solid #d5ddda;color:#566465!important}
+.role-card button{margin-top:auto;align-self:start}
+.people-delivery{background:#10283d;color:white}
+.people-delivery .split-heading>p{color:#c9ddda}
+.delivery-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-bottom:18px}
+.delivery-tabs button{min-height:72px;padding:13px 9px;border:1px solid #ffffff35;background:#ffffff05;color:#dbe8e7;font-weight:700;cursor:pointer;font-size:.93rem}
+.delivery-tabs button[aria-pressed=true]{background:var(--teal);color:#fff;border-bottom:4px solid var(--orange)}
+.delivery-board{display:grid;grid-template-columns:1.25fr 1fr;border:1px solid #ffffff38;background:#0b2335}
+.delivery-description,.delivery-roles{padding:clamp(24px,4vw,50px)}
+.delivery-description h3{font-size:clamp(2rem,3.6vw,3.5rem);margin:0 0 18px}
+.delivery-description p{color:#d4e3e2}
+.delivery-roles{border-left:1px solid #ffffff30;background:#ffffff08}
+.delivery-roles h4{font-size:1rem;margin:0 0 10px;color:#a7ccca}
+.delivery-roles button{width:100%;font:inherit;display:block;text-align:left;padding:12px 0;border:0;border-bottom:1px solid #ffffff35;color:#fff;background:transparent;cursor:pointer}
+.delivery-roles button:hover{color:#ff9b62}
+.delivery-roles button small{display:block;color:#b6cecb;font-size:.79rem;margin-top:3px}
+.delivery-outcome{padding:16px 18px;border-left:3px solid var(--orange);background:#ffffff10;color:#f1f4f3}
+.delivery-outcome strong{display:block;margin-bottom:6px}
+.delivery-bottom{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-top:20px}
+.delivery-bottom p{font-size:.9rem;color:#c4dad7;max-width:600px;margin:0}
+.network-structure{display:grid;grid-template-columns:1fr 65px 1fr;gap:10px;align-items:center;margin-bottom:28px}
+.network-structure>div:not(.network-connection){background:#e9eeea;border:1px solid #d1dbd4;padding:24px;min-width:0}
+.network-structure h3{font-size:1.7rem;margin:10px 0}
+.network-structure p{margin:0;color:var(--muted)}
+.network-kicker{text-transform:uppercase;font-weight:700;letter-spacing:.10em;font-size:.78rem;color:var(--teal)}
+.network-connection{height:2px;background:var(--teal);position:relative}
+.network-connection:before,.network-connection:after{content:"";position:absolute;width:8px;height:8px;border:2px solid var(--teal);border-radius:50%;top:-3px;background:var(--paper)}
+.network-connection:before{left:0}.network-connection:after{right:0}
+.people-cta{padding:70px 0;background:var(--teal);color:#fff}
+.people-cta .eyebrow{color:#e0eeec}
+#profile-dialog h2{font-size:clamp(1.9rem,3vw,2.7rem);margin-bottom:20px}
+#profile-content .profile-placeholder{padding:16px;border-left:3px solid var(--teal);background:#edf0eb;font-size:.9rem;line-height:1.5}
+#profile-content h3{font-size:1.2rem;margin:18px 0 8px}
+#profile-content ul{padding-left:20px;line-height:1.6}
+@media(max-width:1000px){.people-hero-grid{grid-template-columns:1fr 1fr;gap:28px}.internal-grid,.partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.delivery-tabs{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){.people-hero{padding:50px 0}.people-hero-grid,.director-card,.delivery-board{grid-template-columns:1fr}.director-portrait{min-height:240px}.portrait-initials{font-size:7rem}.delivery-roles{border-left:0;border-top:1px solid #ffffff35}.delivery-bottom{align-items:flex-start;flex-direction:column}.network-structure{grid-template-columns:1fr;gap:0}.network-connection{height:35px;width:2px;margin:auto}.network-connection:before{top:0;left:-3px}.network-connection:after{top:auto;bottom:0;left:-3px}.people-cta{padding:52px 0}}
+@media(max-width:450px){.internal-grid,.partner-grid{grid-template-columns:1fr}.director-fields{grid-template-columns:1fr;gap:9px}.delivery-tabs button{min-height:60px;font-size:.84rem}.role-card{padding:22px}.delivery-bottom .actions{width:100%}.delivery-bottom .actions .btn{flex:1;padding-inline:10px}}
