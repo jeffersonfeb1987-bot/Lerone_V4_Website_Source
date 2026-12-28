@@ -1,0 +1,78 @@
+name: Build and verify Lerone V4
+
+on:
+  push:
+    branches: [build/staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install server dependency
+        run: npm install --no-audit --no-fund
+
+      - name: Check server syntax
+        run: npm run build
+
+      - name: Check browser JavaScript syntax
+        run: |
+          for file in dist/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+
+      - name: Verify local page assets
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const root = path.resolve('dist');
+          const pages = fs.readdirSync(root).filter(name => name.endsWith('.html'));
+          const missing = [];
+
+          for (const page of pages) {
+            const html = fs.readFileSync(path.join(root, page), 'utf8');
+            const attrs = [...html.matchAll(/(?:href|src)=["']([^"'#]+)["']/gi)];
+            for (const [, raw] of attrs) {
+              if (/^(?:[a-z]+:|\/\/|#)/i.test(raw)) continue;
+              const pathname = decodeURIComponent(raw.split(/[?#]/)[0]);
+              if (!pathname || pathname.startsWith('/')) continue;
+              const target = path.resolve(root, pathname);
+              if (!target.startsWith(root + path.sep) && target !== root) {
+                missing.push(page + ' -> unsafe path: ' + raw);
+              } else if (!fs.existsSync(target)) {
+                missing.push(page + ' -> missing: ' + raw);
+              }
+            }
+          }
+
+          if (missing.length) {
+            console.error(missing.join('\n'));
+            process.exit(1);
+          }
+          console.log('Verified ' + pages.length + ' HTML pages and their local href/src targets.');
+          NODE
+
+      - name: Package local build
+        run: |
+          zip -r lerone-v4-local-build.zip dist README.md package.json server.js
+
+      - name: Upload local build
+        uses: actions/upload-artifact@v4
+        with:
+          name: lerone-v4-local-build
+          path: lerone-v4-local-build.zip
+          retention-days: 30
