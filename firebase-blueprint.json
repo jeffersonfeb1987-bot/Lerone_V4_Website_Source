@@ -1,0 +1,456 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized website administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Google account email of the administrator."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional display label or role note."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "label", "addedBy", "createdAt"]
+    },
+    "SiteContact": {
+      "title": "SiteContact",
+      "description": "Public business contact details, header wordmark subtitle, and footer copy.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "wordmarkSub": { "type": "string", "maxLength": 60 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "addressLine1": { "type": "string", "maxLength": 140 },
+        "addressLine2": { "type": "string", "maxLength": 140 },
+        "phoneDisplay": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "pattern": "^[0-9]{7,18}$", "maxLength": 18 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "copyrightText": { "type": "string", "maxLength": 120 },
+        "footerNote": { "type": "string", "maxLength": 120 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyName", "wordmarkSub", "tagline", "addressLine1", "addressLine2",
+        "phoneDisplay", "whatsappNumber", "email", "copyrightText", "footerNote",
+        "updatedBy", "updatedAt"
+      ]
+    },
+    "SiteHero": {
+      "title": "SiteHero",
+      "description": "Homepage hero banner copy, CTA buttons, and three-column value strip.",
+      "type": "object",
+      "properties": {
+        "heroKicker": { "type": "string", "maxLength": 120 },
+        "heroTitleLine1": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "heroTitleAccent": { "type": "string", "maxLength": 80 },
+        "heroCopy": { "type": "string", "maxLength": 400 },
+        "heroCtaPrimary": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "heroCtaSecondary": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "heroCtaTertiary": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "heroBottomLink": { "type": "string", "maxLength": 80 },
+        "heroBottomNote": { "type": "string", "maxLength": 80 },
+        "value1Label": { "type": "string", "maxLength": 60 },
+        "value1Title": { "type": "string", "maxLength": 80 },
+        "value2Label": { "type": "string", "maxLength": 60 },
+        "value2Title": { "type": "string", "maxLength": 80 },
+        "value2Cta": { "type": "string", "maxLength": 80 },
+        "value3Label": { "type": "string", "maxLength": 60 },
+        "value3Title": { "type": "string", "maxLength": 80 },
+        "heroPhotoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*|assets/[a-zA-Z0-9_\\-./]+)$"
+        },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "heroKicker", "heroTitleLine1", "heroTitleAccent", "heroCopy",
+        "heroCtaPrimary", "heroCtaSecondary", "heroCtaTertiary",
+        "heroBottomLink", "heroBottomNote",
+        "value1Label", "value1Title", "value2Label", "value2Title", "value2Cta",
+        "value3Label", "value3Title", "updatedBy", "updatedAt"
+      ]
+    },
+    "SiteServices": {
+      "title": "SiteServices",
+      "description": "Homepage expertise section heading and four service cards.",
+      "type": "object",
+      "properties": {
+        "expertiseEyebrow": { "type": "string", "maxLength": 60 },
+        "expertiseHeading": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "expertiseCopy": { "type": "string", "maxLength": 400 },
+        "service1Type": { "type": "string", "maxLength": 60 },
+        "service1Title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "service1Copy": { "type": "string", "maxLength": 300 },
+        "service1Cta": { "type": "string", "maxLength": 50 },
+        "service2Type": { "type": "string", "maxLength": 60 },
+        "service2Title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "service2Copy": { "type": "string", "maxLength": 300 },
+        "service2Cta": { "type": "string", "maxLength": 50 },
+        "service3Type": { "type": "string", "maxLength": 60 },
+        "service3Title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "service3Copy": { "type": "string", "maxLength": 300 },
+        "service3Cta": { "type": "string", "maxLength": 50 },
+        "service4Type": { "type": "string", "maxLength": 60 },
+        "service4Title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "service4Copy": { "type": "string", "maxLength": 300 },
+        "service4Cta": { "type": "string", "maxLength": 50 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "expertiseEyebrow", "expertiseHeading", "expertiseCopy",
+        "service1Type", "service1Title", "service1Copy", "service1Cta",
+        "service2Type", "service2Title", "service2Copy", "service2Cta",
+        "service3Type", "service3Title", "service3Copy", "service3Cta",
+        "service4Type", "service4Title", "service4Copy", "service4Cta",
+        "updatedBy", "updatedAt"
+      ]
+    },
+    "SiteSections": {
+      "title": "SiteSections",
+      "description": "Homepage transformation, masterplan, marketplace, land+home, projects, about, and CTA copy.",
+      "type": "object",
+      "properties": {
+        "transformEyebrow": { "type": "string", "maxLength": 60 },
+        "transformHeading": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "transformCopy": { "type": "string", "maxLength": 400 },
+        "transformNote": { "type": "string", "maxLength": 260 },
+        "masterplanEyebrow": { "type": "string", "maxLength": 60 },
+        "masterplanHeading": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "masterplanCopy": { "type": "string", "maxLength": 400 },
+        "marketEyebrow": { "type": "string", "maxLength": 60 },
+        "marketHeadingLine1": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "marketHeadingAccent": { "type": "string", "maxLength": 80 },
+        "marketCopy": { "type": "string", "maxLength": 400 },
+        "marketNote": { "type": "string", "maxLength": 300 },
+        "marketStripHeading": { "type": "string", "maxLength": 100 },
+        "marketStripCopy": { "type": "string", "maxLength": 260 },
+        "marketStripCta": { "type": "string", "maxLength": 60 },
+        "landHomeEyebrow": { "type": "string", "maxLength": 60 },
+        "landHomeHeading": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "landHomeCopy": { "type": "string", "maxLength": 400 },
+        "projectsEyebrow": { "type": "string", "maxLength": 60 },
+        "projectsHeading": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "projectsCopy": { "type": "string", "maxLength": 400 },
+        "aboutEyebrow": { "type": "string", "maxLength": 60 },
+        "aboutHeading": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "aboutCopy": { "type": "string", "maxLength": 800 },
+        "aboutCta": { "type": "string", "maxLength": 60 },
+        "aboutStep1Title": { "type": "string", "maxLength": 80 },
+        "aboutStep1Copy": { "type": "string", "maxLength": 260 },
+        "aboutStep2Title": { "type": "string", "maxLength": 80 },
+        "aboutStep2Copy": { "type": "string", "maxLength": 260 },
+        "aboutStep3Title": { "type": "string", "maxLength": 80 },
+        "aboutStep3Copy": { "type": "string", "maxLength": 260 },
+        "contactEyebrow": { "type": "string", "maxLength": 60 },
+        "contactHeading": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contactCopy": { "type": "string", "maxLength": 300 },
+        "contactCta": { "type": "string", "maxLength": 60 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "transformEyebrow", "transformHeading", "transformCopy", "transformNote",
+        "masterplanEyebrow", "masterplanHeading", "masterplanCopy",
+        "marketEyebrow", "marketHeadingLine1", "marketHeadingAccent", "marketCopy", "marketNote",
+        "marketStripHeading", "marketStripCopy", "marketStripCta",
+        "landHomeEyebrow", "landHomeHeading", "landHomeCopy",
+        "projectsEyebrow", "projectsHeading", "projectsCopy",
+        "aboutEyebrow", "aboutHeading", "aboutCopy", "aboutCta",
+        "aboutStep1Title", "aboutStep1Copy", "aboutStep2Title", "aboutStep2Copy", "aboutStep3Title", "aboutStep3Copy",
+        "contactEyebrow", "contactHeading", "contactCopy", "contactCta",
+        "updatedBy", "updatedAt"
+      ]
+    },
+    "SiteTeam": {
+      "title": "SiteTeam",
+      "description": "Our People & Expertise page hero, Managing Director profile, and call-to-action copy.",
+      "type": "object",
+      "properties": {
+        "heroEyebrow": { "type": "string", "maxLength": 60 },
+        "heroHeadingLine1": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "heroHeadingAccent": { "type": "string", "maxLength": 80 },
+        "heroCopy": { "type": "string", "maxLength": 400 },
+        "directorInitials": { "type": "string", "maxLength": 4 },
+        "directorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "directorRole": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "directorBio": { "type": "string", "maxLength": 600 },
+        "directorFocus": { "type": "string", "maxLength": 160 },
+        "directorCredentials": { "type": "string", "maxLength": 160 },
+        "directorEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "staffNote": { "type": "string", "maxLength": 360 },
+        "ctaEyebrow": { "type": "string", "maxLength": 60 },
+        "ctaHeading": { "type": "string", "maxLength": 120 },
+        "ctaCopy": { "type": "string", "maxLength": 300 },
+        "ctaButton": { "type": "string", "maxLength": 60 },
+        "directorPhotoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*|assets/[a-zA-Z0-9_\\-./]+)$"
+        },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "heroEyebrow", "heroHeadingLine1", "heroHeadingAccent", "heroCopy",
+        "directorInitials", "directorName", "directorRole", "directorBio",
+        "directorFocus", "directorCredentials", "directorEmail", "staffNote",
+        "ctaEyebrow", "ctaHeading", "ctaCopy", "ctaButton",
+        "updatedBy", "updatedAt"
+      ]
+    },
+    "PropertyListing": {
+      "title": "PropertyListing",
+      "description": "Marketplace property and development opportunity listing.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "category": {
+          "type": "string",
+          "enum": ["Residential land", "Development site", "Home", "Investment opportunity"]
+        },
+        "location": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "price": { "type": "number", "description": "USD asking price or null for price on request." },
+        "area": { "type": "number", "description": "Area in square meters or null." },
+        "status": {
+          "type": "string",
+          "enum": ["Available", "Under offer", "Reserved", "Sold"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["shown", "hidden"]
+        },
+        "featured": { "type": "boolean" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "features": { "type": "array", "description": "Up to 15 highlight strings." },
+        "image": {
+          "type": "string",
+          "enum": ["hillside", "land", "home", "rental", "plan"]
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*|assets/[a-zA-Z0-9_\\-./]+)$"
+        },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "category", "location", "price", "area", "status",
+        "visibility", "featured", "description", "features", "image",
+        "photoUrl", "updatedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "MasterplanLot": {
+      "title": "MasterplanLot",
+      "description": "Conceptual masterplan parcel A-F details.",
+      "type": "object",
+      "properties": {
+        "area": { "type": "number" },
+        "price": { "type": "number" },
+        "status": { "type": "string", "enum": ["Available", "Reserved", "Sold"] },
+        "description": { "type": "string", "maxLength": 400 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["area", "price", "status", "description", "updatedBy", "updatedAt"]
+    },
+    "CaseStudy": {
+      "title": "CaseStudy",
+      "description": "Architectural and development concept case study content.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "crop": {
+          "type": "string",
+          "enum": ["crop-road", "crop-subdivision", "crop-rental", "crop-land", "crop-architecture", "crop-construction", "crop-investment"]
+        },
+        "type": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 260 },
+        "intro": { "type": "string", "maxLength": 360 },
+        "challenge": { "type": "string", "maxLength": 600 },
+        "approach": { "type": "string", "maxLength": 600 },
+        "outcome": { "type": "string", "maxLength": 600 },
+        "body": { "type": "string", "maxLength": 8000 },
+        "step1Title": { "type": "string", "maxLength": 80 },
+        "step1Copy": { "type": "string", "maxLength": 220 },
+        "step2Title": { "type": "string", "maxLength": 80 },
+        "step2Copy": { "type": "string", "maxLength": 220 },
+        "step3Title": { "type": "string", "maxLength": 80 },
+        "step3Copy": { "type": "string", "maxLength": 220 },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*|assets/[a-zA-Z0-9_\\-./]+)$"
+        },
+        "gallery": {
+          "type": "array",
+          "description": "Up to 12 gallery photos, each with verified url (https:// or assets/) and optional caption (max 140 chars)."
+        },
+        "galleryMode": {
+          "type": "string",
+          "enum": ["grid", "carousel", "slideshow"],
+          "description": "Public display layout for the post image gallery."
+        },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "category", "crop", "type", "summary", "intro",
+        "challenge", "approach", "outcome",
+        "step1Title", "step1Copy", "step2Title", "step2Copy", "step3Title", "step3Copy",
+        "updatedBy", "updatedAt"
+      ]
+    },
+    "TransformationStage": {
+      "title": "TransformationStage",
+      "description": "Land transformation interactive stage caption and copy (0-4).",
+      "type": "object",
+      "properties": {
+        "order": { "type": "number" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["order", "label", "title", "description", "updatedBy", "updatedAt"]
+    },
+    "TeamRole": {
+      "title": "TeamRole",
+      "description": "Internal role or external specialist discipline displayed on the team page.",
+      "type": "object",
+      "properties": {
+        "group": { "type": "string", "enum": ["internal", "external"] },
+        "order": { "type": "number" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "maxLength": 120 },
+        "copy": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "placeholder": { "type": "string", "maxLength": 240 },
+        "focus": { "type": "array", "description": "Up to 8 responsibility strings." },
+        "link": { "type": "string", "maxLength": 200 },
+        "linkText": { "type": "string", "maxLength": 80 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "group", "order", "name", "role", "status", "copy",
+        "placeholder", "focus", "link", "linkText", "updatedBy", "updatedAt"
+      ]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Reusable website image asset stored by verified HTTPS or local asset URL.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^(https://.*|assets/[a-zA-Z0-9_\\-./]+)$"
+        },
+        "alt": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Property", "Hero", "Architecture", "Team", "General"] },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "url", "alt", "category", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "Revision": {
+      "title": "Revision",
+      "description": "Immutable content revision snapshot for one-click restore inside the CMS.",
+      "type": "object",
+      "properties": {
+        "targetType": { "type": "string", "enum": ["contact", "hero", "services", "sections", "team", "listing", "lot", "case", "stage", "role"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "authorEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "payload": { "type": "object", "description": "Snapshot map of the saved content fields." },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetType", "targetId", "summary", "authorEmail", "payload", "updatedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin user documents keyed by UID."
+    },
+    "/siteContent/contact": {
+      "schema": { "$ref": "#/entities/SiteContact" },
+      "description": "Global published contact details and footer copy."
+    },
+    "/siteContent/hero": {
+      "schema": { "$ref": "#/entities/SiteHero" },
+      "description": "Homepage hero banner and value strip content."
+    },
+    "/siteContent/services": {
+      "schema": { "$ref": "#/entities/SiteServices" },
+      "description": "Homepage expertise heading and four service cards."
+    },
+    "/siteContent/sections": {
+      "schema": { "$ref": "#/entities/SiteSections" },
+      "description": "Homepage lower section headings, about copy, and CTA copy."
+    },
+    "/siteContent/team": {
+      "schema": { "$ref": "#/entities/SiteTeam" },
+      "description": "Our People page hero, Managing Director, and CTA content."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/PropertyListing" },
+      "description": "Property and development opportunity listings."
+    },
+    "/masterplanLots/{lotId}": {
+      "schema": { "$ref": "#/entities/MasterplanLot" },
+      "description": "Interactive masterplan parcel data (Lots A-F)."
+    },
+    "/caseStudies/{caseId}": {
+      "schema": { "$ref": "#/entities/CaseStudy" },
+      "description": "Architectural and development case study content."
+    },
+    "/transformationStages/{stageId}": {
+      "schema": { "$ref": "#/entities/TransformationStage" },
+      "description": "Five land transformation interactive stage descriptions."
+    },
+    "/teamRoles/{roleId}": {
+      "schema": { "$ref": "#/entities/TeamRole" },
+      "description": "Internal proposed roles and external specialist disciplines."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Centralized reusable image library (HTTPS and local asset paths)."
+    },
+    "/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/Revision" },
+      "description": "Immutable CMS revision snapshots for history and rollback."
+    }
+  }
+}

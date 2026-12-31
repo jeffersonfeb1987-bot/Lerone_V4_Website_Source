@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules for Lerone CMS (podapi-474913)
+// Publish these rules in Firebase Console -> Storage -> Rules.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email in [
+          'jefferson.feb1987@gmail.com',
+          'orillaneda.james@gmail.com'
+        ];
+    }
+
+    function isSafeImageFileName(fileName) {
+      return fileName.size() >= 5 &&
+        fileName.size() <= 140 &&
+        fileName.matches('^[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp|gif|avif)$');
+    }
+
+    function isAllowedImageUpload() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('^image/(jpeg|png|webp|gif|avif)$');
+    }
+
+    // Public website media uploaded via the Lerone CMS
+    match /cms-media/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedAdmin() &&
+        isSafeImageFileName(fileName) &&
+        isAllowedImageUpload();
+      allow delete: if isVerifiedAdmin();
+    }
+
+    // Default deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

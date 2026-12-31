@@ -1,6 +1,733 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Property Manager | Lerone V4</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="market.css"><script src="market.js" defer></script><link rel="stylesheet" href="v4.css"><script src="v4.js" defer></script></head><body class="dashboard-page"><div id="site-header"></div><main id="main" class="wrap section admin-main"><div class="admin-heading"><div><p class="eyebrow">Property manager</p><h1>Manage opportunities.</h1><p>Update the demo marketplace and preview changes immediately.</p></div><button class="btn primary" id="add-listing">Add listing</button></div><p class="preview-note"><strong>Preview workspace only.</strong> Changes are stored in this browser, not a shared database. All entries remain illustrative; no listing is publicly published. Do not enter confidential owner information.</p>
-<div id="admin-stats" class="admin-stats"></div><div class="admin-toolbar"><label>Search listings<input id="admin-search" type="search" placeholder="Search title or location"></label><div class="actions"><a class="btn secondary" href="properties.html">View marketplace</a><button class="btn light" id="export-listings">Export JSON</button><button class="btn light" id="reset-listings">Reset samples</button></div></div><p id="admin-message" role="status" aria-live="polite"></p>
-<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Listing</th><th>Price / Area</th><th>Status</th><th>Visibility</th><th>Actions</th></tr></thead><tbody id="admin-listings"></tbody></table></div>
-<dialog id="listing-editor"><div class="dialog-content"><button type="button" class="close-dialog" id="close-editor" aria-label="Close editor">×</button><h2 id="editor-title">Add listing</h2><form id="listing-form"><input type="hidden" name="id"><label>Title<input name="title" maxlength="90" required></label><div class="form-row"><label>Category<select name="category"><option>Residential land</option><option>Development site</option><option>Home</option><option>Investment opportunity</option></select></label><label>Location<input name="location" maxlength="90" required></label></div><div class="form-row"><label>Illustrative price (USD)<input name="price" type="number" min="0" step="1" placeholder="Leave blank for on request"></label><label>Area (m²)<input name="area" type="number" min="0" step="1"></label></div><div class="form-row"><label>Sample status<select name="status"><option>Available</option><option>Under offer</option><option>Reserved</option><option>Sold</option></select></label><label>Visibility<select name="visibility"><option value="shown">Show in preview</option><option value="hidden">Draft / hidden</option></select></label></div><label>Description<textarea name="description" rows="3" required maxlength="1000"></textarea></label><label>Property highlights (comma-separated)<input name="features" maxlength="300"></label><label>Illustrative image<select name="image"><option value="hillside">Caribbean hillside</option><option value="land">Subdivision concept</option><option value="home">Contemporary home</option><option value="rental">Rental home</option><option value="plan">Masterplan</option></select></label><label>Optional photo upload (max 1MB)<input type="file" id="upload-photo" accept="image/png,image/jpeg,image/webp"></label><label class="check-label"><input name="featured" type="checkbox"> Feature on homepage</label><p class="small-note">The selected image, price and other data are illustrative. Any uploaded photo stays in this browser.</p><div class="actions"><button class="btn primary" type="submit">Save listing</button><button type="button" class="btn light" id="cancel-editor">Cancel</button></div><p class="small-note" id="editor-error" role="alert"></p></form></div></dialog>
-<dialog id="confirm-dialog"><div class="dialog-content"><h2 id="confirm-title">Confirm change</h2><p id="confirm-copy"></p><div class="actions"><button class="btn secondary" id="confirm-yes">Confirm</button><button class="btn light" id="confirm-no">Cancel</button></div></div></dialog>
-</main><div id="site-footer"></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Lerone CMS | Website Admin Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="market.css">
+  <link rel="stylesheet" href="v4.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-body">
+  <!-- Classic WordPress-style Top Admin Bar -->
+  <header class="wp-adminbar">
+    <div class="wp-bar-left">
+      <button type="button" class="wp-menu-btn" id="btn-mobile-menu" aria-label="Toggle menu">☰</button>
+      <a class="wp-bar-item wp-bar-brand" href="index.html">
+        <span class="logo"></span>
+        <span>LERONE CMS</span>
+      </a>
+      <a class="wp-bar-item" href="index.html" target="_blank" rel="noopener">Visit Site ↗</a>
+      <div class="wp-new-wrap" id="wp-new-wrap" hidden>
+        <button type="button" class="wp-bar-item" id="btn-new-dropdown" aria-expanded="false">+ New</button>
+        <div class="wp-new-menu" id="wp-new-menu" hidden>
+          <button type="button" data-quick-new="listing">Property listing</button>
+          <button type="button" data-quick-new="case">Project</button>
+          <button type="button" data-quick-new="role">Team role</button>
+          <button type="button" data-quick-new="media">Media item</button>
+          <button type="button" data-quick-new="admin">Admin user</button>
+        </div>
+      </div>
+    </div>
+    <div class="wp-bar-right">
+      <span class="wp-save-indicator" id="save-indicator"></span>
+      <span class="wp-user-chip" id="admin-user-email" hidden></span>
+      <button class="wp-bar-item" id="btn-sign-out" type="button" hidden>Log out</button>
+    </div>
+  </header>
+
+  <!-- Loading Gate -->
+  <main id="auth-loading" class="auth-gate">
+    <div class="auth-card">
+      <p class="eyebrow">Connecting</p>
+      <h1>Loading CMS…</h1>
+      <p>Verifying your session and connecting to Firestore.</p>
+    </div>
+  </main>
+
+  <!-- Sign-In Gate -->
+  <main id="auth-signed-out" class="auth-gate" hidden>
+    <div class="auth-card">
+      <p class="eyebrow">Administrator sign-in</p>
+      <h1>Lerone CMS</h1>
+      <p>Sign in with an authorized administrator account to manage pages, property listings, masterplan lots, projects, media, revisions, and users.</p>
+      <form class="cms-form auth-form" id="form-email-login">
+        <label>Admin email
+          <input type="email" name="email" autocomplete="username" placeholder="name@example.com" required>
+        </label>
+        <label>Password
+          <input type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+        </label>
+        <button class="btn primary" type="submit" id="btn-email-signin">Log in</button>
+        <button class="auth-link-btn" type="button" id="btn-reset-password">Lost your password?</button>
+      </form>
+      <div class="auth-divider"><span>or</span></div>
+      <button class="btn secondary" id="btn-sign-in" type="button">Sign in with Google</button>
+      <div class="auth-notice" id="auth-notice" hidden></div>
+      <div class="auth-error" id="auth-error" hidden></div>
+    </div>
+  </main>
+
+  <!-- Access Denied / Verification Gate -->
+  <main id="auth-denied" class="auth-gate" hidden>
+    <div class="auth-card">
+      <p class="eyebrow" id="denied-eyebrow">Access restricted</p>
+      <h1 id="denied-title">Not an authorized editor.</h1>
+      <p id="denied-copy">You are signed in as <strong id="denied-email"></strong>, which does not have permission to edit Lerone website content. Please sign in with an authorized admin account.</p>
+      <div class="auth-actions">
+        <button class="btn primary" id="btn-send-verify" type="button" hidden>Send verification email</button>
+        <button class="btn light" id="btn-recheck-verify" type="button" hidden>I verified my email — refresh</button>
+        <button class="btn secondary" id="btn-denied-signout" type="button">Sign out &amp; switch account</button>
+      </div>
+      <div class="auth-notice" id="denied-notice" hidden></div>
+      <div class="auth-error" id="denied-error" hidden></div>
+    </div>
+  </main>
+
+  <!-- WordPress-Style Authenticated Shell -->
+  <div id="admin-app" class="wp-shell" hidden>
+    <aside class="wp-sidebar" aria-label="CMS Navigation" role="tablist">
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="dashboard" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        <span class="wp-nav-label">Dashboard</span>
+      </button>
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="pages" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        <span class="wp-nav-label">Pages</span>
+        <span class="wp-nav-badge">6</span>
+      </button>
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="properties" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>
+        <span class="wp-nav-label">Properties</span>
+        <span class="wp-nav-badge" id="nav-count-listings">0</span>
+      </button>
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="masterplan" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        <span class="wp-nav-label">Masterplan</span>
+      </button>
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="cases" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="1"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+        <span class="wp-nav-label">Projects</span>
+        <span class="wp-nav-badge" id="nav-count-cases">3</span>
+      </button>
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="team" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="wp-nav-label">Team &amp; Roles</span>
+      </button>
+      <div class="wp-nav-sep"></div>
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="media" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span class="wp-nav-label">Media</span>
+        <span class="wp-nav-badge" id="nav-count-media">0</span>
+      </button>
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="revisions" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        <span class="wp-nav-label">Revisions</span>
+      </button>
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="users" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="wp-nav-label">Users</span>
+      </button>
+      <button class="wp-nav-btn" type="button" role="tab" data-tab="settings" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="wp-nav-label">Settings</span>
+      </button>
+      <button class="wp-nav-btn wp-collapse-btn" type="button" id="btn-collapse-sidebar" aria-label="Collapse menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        <span class="wp-nav-label">Collapse menu</span>
+      </button>
+    </aside>
+
+    <main class="wp-workspace">
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden>
+        <span id="status-text"></span>
+        <button type="button" id="status-close" class="wp-btn wp-btn-sm">Dismiss</button>
+      </div>
+
+      <!-- 1. DASHBOARD -->
+      <section class="admin-panel" data-panel="dashboard">
+        <div class="wp-page-head">
+          <h1>Dashboard</h1>
+          <div class="wp-filter-group">
+            <button class="wp-btn" type="button" id="btn-seed-all">Initialize default content</button>
+            <button class="wp-btn wp-btn-primary" type="button" id="btn-export-backup">Export backup JSON</button>
+          </div>
+        </div>
+        <div class="wp-grid-dashboard">
+          <div>
+            <div class="wp-box">
+              <div class="wp-box-head"><h3>At a Glance</h3></div>
+              <div class="wp-box-body">
+                <div class="wp-glance-grid" id="dashboard-glance"></div>
+              </div>
+            </div>
+            <div class="wp-box">
+              <div class="wp-box-head"><h3>Recent Activity</h3><button type="button" class="wp-btn wp-btn-sm" data-jump="revisions">View all revisions</button></div>
+              <div class="wp-box-body">
+                <ul class="wp-activity-list" id="dashboard-activity"></ul>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="wp-box">
+              <div class="wp-box-head"><h3>Quick Property Draft</h3></div>
+              <div class="wp-box-body">
+                <form class="cms-form" id="form-quick-draft">
+                  <label>Listing title<input name="title" maxlength="90" required placeholder="e.g. Oceanview hillside plot"></label>
+                  <label>Location<input name="location" maxlength="90" required placeholder="e.g. Oyster Pond, Sint Maarten"></label>
+                  <label>Notes / Description<textarea name="description" rows="3" maxlength="1000" data-wysiwyg-init="full" required placeholder="Saved privately as a draft until you publish."></textarea></label>
+                  <div><button class="wp-btn wp-btn-primary" type="submit">Save Draft</button></div>
+                </form>
+              </div>
+            </div>
+            <div class="wp-box">
+              <div class="wp-box-head"><h3>Live Website Links</h3></div>
+              <div class="wp-box-body" style="display:grid;gap:8px;">
+                <a class="wp-row-title" href="index.html" target="_blank" rel="noopener">Homepage (index.html) ↗</a>
+                <a class="wp-row-title" href="properties.html" target="_blank" rel="noopener">Properties Marketplace ↗</a>
+                <a class="wp-row-title" href="team.html" target="_blank" rel="noopener">Our People &amp; Expertise ↗</a>
+                <a class="wp-row-title" href="case-study.html?id=road" target="_blank" rel="noopener">Projects ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PAGES (Table + Split-Screen Visual Editor) -->
+      <section class="admin-panel" data-panel="pages" hidden>
+        <div id="pages-list-view">
+          <div class="wp-page-head">
+            <h1>Pages</h1>
+          </div>
+          <p class="wp-page-sub">Select any page section below to edit content, view a live side-by-side preview, or roll back via Revisions.</p>
+          <div class="wp-table-wrap">
+            <table class="wp-table">
+              <thead><tr><th>Page Section</th><th>Live URL</th><th>Status</th><th>Last Updated</th></tr></thead>
+              <tbody id="pages-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="pages-editor-view" hidden>
+          <div class="wp-page-head">
+            <div class="wp-page-head-left">
+              <button type="button" class="wp-btn wp-btn-sm" id="btn-back-to-pages">← All Pages</button>
+              <h2 id="page-editor-title">Edit Page</h2>
+            </div>
+            <div class="wp-filter-group">
+              <button type="button" class="wp-btn" id="btn-toggle-preview">Show live preview</button>
+              <a class="wp-btn" id="page-editor-live-link" href="index.html" target="_blank" rel="noopener">Open live ↗</a>
+            </div>
+          </div>
+          <div class="wp-editor-layout" id="wp-editor-layout">
+            <div class="wp-box">
+              <div class="wp-box-head"><h3 id="page-editor-box-title">Page Content</h3></div>
+              <div class="wp-box-body">
+                <form class="cms-form" id="form-page-editor"></form>
+              </div>
+            </div>
+            <aside class="wp-box wp-publish-box" id="wp-publish-sidebar">
+              <div class="wp-box-head"><h3>Publish</h3></div>
+              <div class="wp-box-body">
+                <div class="wp-publish-meta">
+                  <span>Status: <strong>Published (Live)</strong></span>
+                  <span>Visibility: <strong>Public</strong></span>
+                  <span id="page-meta-updated">Last saved: <strong>Loaded</strong></span>
+                </div>
+                <button type="button" class="wp-btn wp-btn-primary" id="btn-page-publish" style="width:100%;">Update &amp; Publish</button>
+                <div class="wp-publish-actions">
+                  <button type="button" class="wp-btn wp-btn-sm" id="btn-page-defaults">Restore defaults</button>
+                  <button type="button" class="wp-btn wp-btn-sm" data-jump="revisions">History</button>
+                </div>
+              </div>
+            </aside>
+            <aside class="wp-preview-pane" id="wp-preview-pane" hidden>
+              <div class="wp-box-head">
+                <h3>Live Preview</h3>
+                <button type="button" class="wp-btn wp-btn-sm" id="btn-refresh-preview">Reload preview</button>
+              </div>
+              <iframe id="live-preview-iframe" title="Live website preview"></iframe>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PROPERTIES (WP Posts Table with Filters & Bulk Actions) -->
+      <section class="admin-panel" data-panel="properties" hidden>
+        <div class="wp-page-head">
+          <div class="wp-page-head-left">
+            <h1>Properties</h1>
+            <button class="wp-btn wp-btn-primary" type="button" id="btn-add-listing">Add New</button>
+          </div>
+          <div class="wp-filter-group">
+            <button class="wp-btn" type="button" id="btn-seed-listings">Load sample listings</button>
+            <button class="wp-btn" type="button" id="btn-export-listings">Export JSON</button>
+          </div>
+        </div>
+
+        <div class="wp-subtabs" id="listings-status-tabs"></div>
+
+        <div class="wp-tablenav">
+          <div class="wp-bulk-group">
+            <select id="listings-bulk-action" aria-label="Bulk action">
+              <option value="">Bulk actions</option>
+              <option value="publish">Publish selected</option>
+              <option value="draft">Move to Draft</option>
+              <option value="feature">Feature on homepage</option>
+              <option value="unfeature">Remove from featured</option>
+              <option value="delete">Delete selected</option>
+            </select>
+            <button type="button" class="wp-btn" id="btn-apply-bulk">Apply</button>
+          </div>
+          <div class="wp-filter-group">
+            <select id="listings-category-filter" aria-label="Filter by category">
+              <option value="all">All categories</option>
+              <option>Residential land</option>
+              <option>Development site</option>
+              <option>Home</option>
+              <option>Investment opportunity</option>
+            </select>
+            <input id="listing-search" type="search" placeholder="Search properties…">
+          </div>
+        </div>
+
+        <div class="wp-table-wrap">
+          <table class="wp-table">
+            <thead>
+              <tr>
+                <th class="check-col"><input type="checkbox" id="listings-select-all" aria-label="Select all"></th>
+                <th>Property</th>
+                <th>Category</th>
+                <th>Price / Area</th>
+                <th>Availability</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="listings-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. MASTERPLAN -->
+      <section class="admin-panel" data-panel="masterplan" hidden>
+        <div class="wp-page-head">
+          <h1>Masterplan Lots (A–F)</h1>
+          <a class="wp-btn" href="index.html#masterplan" target="_blank" rel="noopener">Preview masterplan ↗</a>
+        </div>
+        <div class="lots-admin-grid" id="lots-admin-grid"></div>
+      </section>
+
+      <!-- 5. PROJECTS -->
+      <section class="admin-panel" data-panel="cases" hidden>
+        <div class="wp-page-head">
+          <div class="wp-page-head-left">
+            <h1>Projects</h1>
+            <button class="wp-btn wp-btn-primary" type="button" id="btn-add-case">Add New</button>
+          </div>
+          <a class="wp-btn" href="index.html#projects" target="_blank" rel="noopener">Preview projects ↗</a>
+        </div>
+        <div class="wp-table-wrap">
+          <table class="wp-table">
+            <thead><tr><th>Title</th><th>Category</th><th>Service Type</th><th>Summary</th></tr></thead>
+            <tbody id="cases-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. TEAM & ROLES -->
+      <section class="admin-panel" data-panel="team" hidden>
+        <div class="wp-page-head">
+          <div class="wp-page-head-left">
+            <h1>Team &amp; Roles</h1>
+            <button class="wp-btn wp-btn-primary" type="button" id="btn-add-role">Add New Role</button>
+          </div>
+          <div class="wp-filter-group">
+            <button class="wp-btn" type="button" id="btn-edit-team-page">Edit Team Page Header &amp; MD</button>
+            <a class="wp-btn" href="team.html" target="_blank" rel="noopener">Preview team page ↗</a>
+          </div>
+        </div>
+        <div class="wp-table-wrap">
+          <table class="wp-table">
+            <thead><tr><th>Role / Discipline</th><th>Group</th><th>Badge Label</th><th>Description</th></tr></thead>
+            <tbody id="roles-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7. MEDIA LIBRARY -->
+      <section class="admin-panel" data-panel="media" hidden>
+        <div class="wp-page-head">
+          <div class="wp-page-head-left">
+            <h1>Media Library</h1>
+            <button class="wp-btn wp-btn-primary" type="button" id="btn-upload-media">Upload Photo</button>
+            <button class="wp-btn" type="button" id="btn-add-media">Add Media URL</button>
+          </div>
+          <div class="wp-filter-group">
+            <select id="media-cat-filter" aria-label="Filter media category">
+              <option value="all">All categories</option>
+              <option>Property</option>
+              <option>Hero</option>
+              <option>Architecture</option>
+              <option>Team</option>
+              <option>General</option>
+            </select>
+            <input id="media-search" type="search" placeholder="Search media…">
+          </div>
+        </div>
+        <input type="file" id="media-upload-input" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden>
+        <input type="file" id="inline-upload-input" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden>
+        <div class="media-dropzone" id="media-dropzone" role="button" tabindex="0" aria-label="Upload photos to Media Library">
+          <strong>Drop photos here or click to upload</strong>
+          <small>JPG, PNG, WebP, GIF, or AVIF · max 5 MB per photo · uploaded securely to Firebase Storage</small>
+          <div class="upload-progress-wrap" id="media-upload-progress" hidden>
+            <div class="upload-progress-bar"><div class="upload-progress-fill" id="media-upload-fill"></div></div>
+            <small id="media-upload-label">Uploading…</small>
+          </div>
+        </div>
+        <p class="wp-page-sub">Upload photos directly or add reusable HTTPS / <code>assets/</code> URLs, then insert them into listings, hero banner, projects, or team portrait.</p>
+        <div class="media-grid" id="media-grid"></div>
+      </section>
+
+      <!-- 8. REVISIONS -->
+      <section class="admin-panel" data-panel="revisions" hidden>
+        <div class="wp-page-head">
+          <h1>Revisions</h1>
+          <button class="wp-btn" type="button" id="btn-refresh-revisions">Refresh</button>
+        </div>
+        <p class="wp-page-sub">Every edit automatically creates an immutable snapshot so you can inspect or restore previous versions.</p>
+        <div class="wp-table-wrap">
+          <table class="wp-table">
+            <thead><tr><th>Change Summary</th><th>Type</th><th>Author</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="revisions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. USERS & ROLES -->
+      <section class="admin-panel" data-panel="users" hidden>
+        <div class="wp-page-head">
+          <div class="wp-page-head-left">
+            <h1>Users &amp; Admins</h1>
+            <button class="wp-btn wp-btn-primary" type="button" id="btn-add-admin">Add Admin</button>
+          </div>
+        </div>
+        <p class="wp-page-sub">Only verified accounts listed here or in the owner allowlist can access this CMS and edit site content. Create Email/Password accounts in Firebase Console → Authentication first, then add their UID below.</p>
+        <div class="wp-box">
+          <div class="wp-box-head"><h3>Owner Allowlist (Built-in)</h3></div>
+          <div class="wp-box-body">
+            <ul class="wp-activity-list" id="builtin-admins-list"></ul>
+          </div>
+        </div>
+        <div class="wp-table-wrap">
+          <table class="wp-table">
+            <thead><tr><th>Email</th><th>Label / Role</th><th>Firebase UID</th><th>Actions</th></tr></thead>
+            <tbody id="admins-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 10. SETTINGS -->
+      <section class="admin-panel" data-panel="settings" hidden>
+        <div class="wp-page-head">
+          <h1>Site Settings</h1>
+        </div>
+        <div class="wp-box">
+          <div class="wp-box-head"><h3>Global Contact, Brand &amp; Footer</h3></div>
+          <div class="wp-box-body">
+            <form class="cms-form" id="form-settings-contact"></form>
+          </div>
+        </div>
+        <div class="wp-box">
+          <div class="wp-box-head"><h3>Backup &amp; Maintenance</h3></div>
+          <div class="wp-box-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button class="wp-btn wp-btn-primary" type="button" id="btn-settings-export">Download Full JSON Backup</button>
+            <button class="wp-btn" type="button" id="btn-settings-seed">Initialize Missing Defaults</button>
+            <span class="small-note" style="margin:0;">Keep backups offline before major content updates.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Listing Editor Dialog -->
+  <dialog id="listing-dialog" class="admin-dialog">
+    <div class="dialog-content">
+      <button type="button" class="close-dialog" id="close-listing-dialog" aria-label="Close">×</button>
+      <h2 id="listing-dialog-title">Add Property Listing</h2>
+      <form class="cms-form" id="form-listing">
+        <input type="hidden" name="id">
+        <label>Title<input name="title" maxlength="90" required></label>
+        <div class="cms-grid-2">
+          <label>Category
+            <select name="category">
+              <option>Residential land</option>
+              <option>Development site</option>
+              <option>Home</option>
+              <option>Investment opportunity</option>
+            </select>
+          </label>
+          <label>Location<input name="location" maxlength="90" required></label>
+        </div>
+        <div class="cms-grid-2">
+          <label>Price (USD)<small>Blank for "Price on request"</small><input name="price" type="number" min="0" max="1000000000" step="1"></label>
+          <label>Area (m²)<input name="area" type="number" min="0" max="100000000" step="1"></label>
+        </div>
+        <div class="cms-grid-2">
+          <label>Availability status
+            <select name="status">
+              <option>Available</option>
+              <option>Under offer</option>
+              <option>Reserved</option>
+              <option>Sold</option>
+            </select>
+          </label>
+          <label>Visibility
+            <select name="visibility">
+              <option value="shown">Published (public)</option>
+              <option value="hidden">Draft (private)</option>
+            </select>
+          </label>
+        </div>
+        <label>Description<textarea name="description" rows="4" maxlength="1000" data-wysiwyg-init="full" required></textarea></label>
+        <label>Highlights<small>Comma-separated (max 15)</small><input name="features" maxlength="300"></label>
+        <div class="cms-grid-2">
+          <label>Built-in artwork
+            <select name="image">
+              <option value="hillside">Caribbean hillside</option>
+              <option value="land">Subdivision concept</option>
+              <option value="home">Contemporary home</option>
+              <option value="rental">Rental home</option>
+              <option value="plan">Masterplan</option>
+            </select>
+          </label>
+          <label>Custom photo
+            <div class="photo-input-row">
+              <input name="photoUrl" maxlength="500" placeholder="https:// or assets/...">
+              <button type="button" class="wp-btn wp-btn-sm wp-btn-primary" data-upload-target="listing-photo">Upload</button>
+              <button type="button" class="wp-btn wp-btn-sm" id="btn-pick-media" data-pick-target="listing-photo">Library</button>
+            </div>
+            <div class="photo-preview-strip" id="listing-photo-preview" hidden>
+              <img alt="Property preview">
+              <span></span>
+              <button type="button" class="wp-btn wp-btn-sm" data-clear-target="listing-photo">Clear</button>
+            </div>
+          </label>
+        </div>
+        <label class="check-label"><input name="featured" type="checkbox"> Feature on homepage</label>
+        <p class="small-note" id="listing-form-error" style="color:#a33219;" role="alert"></p>
+        <div class="actions">
+          <button class="wp-btn wp-btn-primary" type="submit">Save Property</button>
+          <button class="wp-btn" type="button" id="cancel-listing-dialog">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Project Editor Dialog (Title + Featured Image + WYSIWYG Editor) -->
+  <dialog id="case-dialog" class="admin-dialog admin-dialog-post">
+    <div class="dialog-content">
+      <button type="button" class="close-dialog" id="close-case-dialog" aria-label="Close">×</button>
+      <h2 id="case-dialog-title">Edit Project</h2>
+      <form class="cms-form" id="form-case">
+        <input type="hidden" name="id">
+        <input type="hidden" name="photoUrl">
+        <input type="hidden" name="galleryMode" value="grid">
+        <div class="wp-post-editor-grid">
+          <div class="wp-post-main">
+            <label>
+              <span>Title</span>
+              <input class="wp-post-title-input" name="title" maxlength="100" required placeholder="Enter project title…">
+            </label>
+            <label>
+              <span>Content <small style="font-weight:400;color:var(--wp-muted);">(optional)</small></span>
+              <textarea name="body" rows="12" maxlength="8000" data-wysiwyg-init="full" data-wysiwyg-size="post" placeholder="Write your headings, paragraphs, lists, and links here (optional)…"></textarea>
+            </label>
+            <div class="wp-gallery-box">
+              <div class="wp-gallery-head">
+                <div>
+                  <strong>Image Gallery</strong>
+                  <span class="wp-gallery-count" id="case-gallery-count">0 / 12</span>
+                </div>
+                <div class="wp-gallery-modes" role="group" aria-label="Gallery layout">
+                  <button type="button" data-gallery-mode="grid" aria-pressed="true">Grid</button>
+                  <button type="button" data-gallery-mode="carousel" aria-pressed="false">Carousel</button>
+                  <button type="button" data-gallery-mode="slideshow" aria-pressed="false">Slideshow</button>
+                </div>
+              </div>
+              <div class="wp-gallery-body">
+                <div class="wp-gallery-toolbar">
+                  <button type="button" class="wp-btn wp-btn-sm wp-btn-primary" id="btn-gallery-upload">Upload photos</button>
+                  <button type="button" class="wp-btn wp-btn-sm" id="btn-gallery-pick">Choose from library</button>
+                  <small id="case-gallery-status" style="color:var(--wp-muted);"></small>
+                </div>
+                <input type="file" id="case-gallery-upload-input" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden>
+                <div class="wp-gallery-grid" id="case-gallery-list"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="wp-post-side">
+            <div class="wp-featured-box">
+              <div class="wp-featured-head">Featured Image</div>
+              <div class="wp-featured-body">
+                <div class="wp-featured-preview" id="case-photo-preview">
+                  <img alt="Featured image preview" hidden>
+                  <span class="wp-featured-empty">No featured image selected</span>
+                </div>
+                <div class="wp-featured-actions">
+                  <button type="button" class="wp-btn wp-btn-sm wp-btn-primary" data-upload-target="case-photo">Upload image</button>
+                  <button type="button" class="wp-btn wp-btn-sm" data-pick-target="case-photo">Choose from library</button>
+                  <button type="button" class="wp-btn wp-btn-sm wp-btn-danger" id="btn-clear-case-photo" data-clear-target="case-photo" hidden>Remove image</button>
+                </div>
+              </div>
+            </div>
+            <p class="small-note" id="case-form-error" style="color:#a33219;margin:0;" role="alert"></p>
+            <div class="wp-post-save-actions">
+              <button class="wp-btn wp-btn-primary" type="submit">Save Project</button>
+              <button class="wp-btn" type="button" id="cancel-case-dialog">Cancel</button>
+            </div>
+          </aside>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Role Editor Dialog -->
+  <dialog id="role-dialog" class="admin-dialog">
+    <div class="dialog-content">
+      <button type="button" class="close-dialog" id="close-role-dialog" aria-label="Close">×</button>
+      <h2 id="role-dialog-title">Add Role</h2>
+      <form class="cms-form" id="form-role">
+        <input type="hidden" name="id">
+        <div class="cms-grid-2">
+          <label>Group
+            <select name="group">
+              <option value="internal">Internal proposed role</option>
+              <option value="external">External specialist</option>
+            </select>
+          </label>
+          <label>Sort order<input name="order" type="number" min="0" max="20" step="1" value="0" required></label>
+        </div>
+        <div class="cms-grid-2">
+          <label>Title / discipline name<input name="name" maxlength="100" required></label>
+          <label>Role badge label<input name="role" maxlength="100" required></label>
+        </div>
+        <label>Modal status line<input name="status" maxlength="120"></label>
+        <label>Description<textarea name="copy" rows="3" maxlength="600" data-wysiwyg-init="full" required></textarea></label>
+        <label>Placeholder note<input name="placeholder" maxlength="240"></label>
+        <label>Responsibilities<small>One per line (max 8)</small><textarea name="focus" rows="4"></textarea></label>
+        <div class="cms-grid-2">
+          <label>Related link URL<input name="link" maxlength="200" placeholder="index.html#about"></label>
+          <label>Link label<input name="linkText" maxlength="80" placeholder="Learn more"></label>
+        </div>
+        <p class="small-note" id="role-form-error" style="color:#a33219;" role="alert"></p>
+        <div class="actions">
+          <button class="wp-btn wp-btn-primary" type="submit">Save Role</button>
+          <button class="wp-btn" type="button" id="cancel-role-dialog">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Media Editor Dialog -->
+  <dialog id="media-dialog" class="admin-dialog" style="max-width:520px;">
+    <div class="dialog-content">
+      <button type="button" class="close-dialog" id="close-media-dialog" aria-label="Close">×</button>
+      <h2 id="media-dialog-title">Add Media Item</h2>
+      <form class="cms-form" id="form-media">
+        <input type="hidden" name="id">
+        <label>Title<input name="title" maxlength="100" required placeholder="e.g. Hillside Sunset View"></label>
+        <label>Image URL<small>Upload a photo below or paste an HTTPS / assets/ path</small>
+          <div class="photo-input-row">
+            <input name="url" maxlength="500" required placeholder="assets/hero.png">
+            <button type="button" class="wp-btn wp-btn-sm wp-btn-primary" data-upload-target="media-url">Upload</button>
+          </div>
+          <div class="photo-preview-strip" id="media-url-preview" hidden>
+            <img alt="Media preview">
+            <span></span>
+            <button type="button" class="wp-btn wp-btn-sm" data-clear-target="media-url">Clear</button>
+          </div>
+        </label>
+        <div class="cms-grid-2">
+          <label>Category
+            <select name="category">
+              <option>Property</option>
+              <option>Hero</option>
+              <option>Architecture</option>
+              <option>Team</option>
+              <option>General</option>
+            </select>
+          </label>
+          <label>Alt text<input name="alt" maxlength="200" placeholder="Accessible image description"></label>
+        </div>
+        <p class="small-note" id="media-form-error" style="color:#a33219;" role="alert"></p>
+        <div class="actions">
+          <button class="wp-btn wp-btn-primary" type="submit">Save Media</button>
+          <button class="wp-btn" type="button" id="cancel-media-dialog">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Media Picker Dialog -->
+  <dialog id="media-picker-dialog" class="admin-dialog" style="max-width:640px;">
+    <div class="dialog-content">
+      <button type="button" class="close-dialog" id="close-media-picker" aria-label="Close">×</button>
+      <h2>Select from Media Library</h2>
+      <div class="media-picker-grid" id="media-picker-grid"></div>
+      <div class="actions" style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
+        <button class="wp-btn wp-btn-primary" type="button" id="btn-picker-upload">Upload new photo</button>
+        <button class="wp-btn" type="button" id="cancel-media-picker">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Admin User Dialog -->
+  <dialog id="admin-user-dialog" class="admin-dialog" style="max-width:480px;">
+    <div class="dialog-content">
+      <button type="button" class="close-dialog" id="close-admin-user-dialog" aria-label="Close">×</button>
+      <h2 id="admin-user-dialog-title">Add Admin User</h2>
+      <form class="cms-form" id="form-admin-user">
+        <input type="hidden" name="isEdit">
+        <label>Firebase Auth UID<small>Copy from Firebase Console → Authentication → Users</small><input name="uid" maxlength="128" required placeholder="e.g. 18QUS0d6EkVlfjLA..."></label>
+        <label>Email address<input name="email" type="email" maxlength="254" required></label>
+        <label>Label / Role note<input name="label" maxlength="100" placeholder="e.g. Content Editor"></label>
+        <p class="small-note" id="admin-user-form-error" style="color:#a33219;" role="alert"></p>
+        <div class="actions">
+          <button class="wp-btn wp-btn-primary" type="submit">Save Admin</button>
+          <button class="wp-btn" type="button" id="cancel-admin-user-dialog">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Revision Viewer Dialog -->
+  <dialog id="revision-dialog" class="admin-dialog">
+    <div class="dialog-content">
+      <button type="button" class="close-dialog" id="close-revision-dialog" aria-label="Close">×</button>
+      <h2 id="revision-dialog-title">Revision Snapshot</h2>
+      <p class="small-note" id="revision-dialog-meta" style="margin-bottom:10px;"></p>
+      <pre class="rev-pre" id="revision-dialog-json"></pre>
+      <div class="actions" style="margin-top:14px;">
+        <button class="wp-btn wp-btn-primary" type="button" id="btn-restore-revision">Restore This Version</button>
+        <button class="wp-btn" type="button" id="cancel-revision-dialog">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Confirm Dialog -->
+  <dialog id="confirm-dialog" class="admin-dialog" style="max-width:440px;">
+    <div class="dialog-content">
+      <h2 id="confirm-title">Confirm action</h2>
+      <p id="confirm-copy"></p>
+      <div class="actions">
+        <button class="wp-btn wp-btn-danger" type="button" id="confirm-yes">Confirm</button>
+        <button class="wp-btn" type="button" id="confirm-no">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

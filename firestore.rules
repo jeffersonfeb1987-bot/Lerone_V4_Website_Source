@@ -1,0 +1,583 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email in ['jefferson.feb1987@gmail.com', 'orillaneda.james@gmail.com'] ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 254 &&
+        val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isSafeImageUrl(val) {
+      return val is string && val.size() <= 500 && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^assets/[a-zA-Z0-9_\\-./]+$')
+      );
+    }
+
+    function isSafeLink(val) {
+      return val is string && val.size() <= 200 && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^mailto:[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') ||
+        val.matches('^[a-zA-Z0-9_\\-./#?=]+$')
+      );
+    }
+
+    function isValidNumOrNull(val, minVal, maxVal) {
+      return val == null || ((val is int || val is float) && val >= minVal && val <= maxVal);
+    }
+
+    function isValidStrList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidGalleryItem(item) {
+      return item is map &&
+        item.keys().hasAll(['url', 'caption']) &&
+        item.keys().hasOnly(['url', 'caption']) &&
+        isSafeImageUrl(item.url) &&
+        item.url.size() >= 1 &&
+        isStr(item.caption, 140);
+    }
+
+    function isValidGallery(val) {
+      return val is list && val.size() <= 12 && (
+        val.size() == 0 || isValidGalleryItem(val[0])
+      );
+    }
+
+    function isValidAudit(data) {
+      return data.updatedBy is string &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'label', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'label', 'addedBy', 'createdAt']) &&
+        isValidEmail(data.email) &&
+        isStr(data.label, 100) &&
+        data.addedBy is string &&
+        data.addedBy.size() >= 1 &&
+        data.addedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSiteContact(data) {
+      return data.keys().hasAll([
+          'companyName', 'wordmarkSub', 'tagline', 'addressLine1', 'addressLine2',
+          'phoneDisplay', 'whatsappNumber', 'email', 'copyrightText', 'footerNote',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'companyName', 'wordmarkSub', 'tagline', 'addressLine1', 'addressLine2',
+          'phoneDisplay', 'whatsappNumber', 'email', 'copyrightText', 'footerNote',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        isNonEmptyStr(data.companyName, 100) &&
+        isStr(data.wordmarkSub, 60) &&
+        isStr(data.tagline, 160) &&
+        isStr(data.addressLine1, 140) &&
+        isStr(data.addressLine2, 140) &&
+        isStr(data.phoneDisplay, 40) &&
+        (data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 18 && data.whatsappNumber.matches('^[0-9]{7,18}$')) &&
+        isValidEmail(data.email) &&
+        isStr(data.copyrightText, 120) &&
+        isStr(data.footerNote, 120) &&
+        isValidAudit(data);
+    }
+
+    function isValidSiteHero(data) {
+      return data.keys().hasAll([
+          'heroKicker', 'heroTitleLine1', 'heroTitleAccent', 'heroCopy',
+          'heroCtaPrimary', 'heroCtaSecondary', 'heroCtaTertiary',
+          'heroBottomLink', 'heroBottomNote',
+          'value1Label', 'value1Title', 'value2Label', 'value2Title', 'value2Cta',
+          'value3Label', 'value3Title', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'heroKicker', 'heroTitleLine1', 'heroTitleAccent', 'heroCopy',
+          'heroCtaPrimary', 'heroCtaSecondary', 'heroCtaTertiary',
+          'heroBottomLink', 'heroBottomNote',
+          'value1Label', 'value1Title', 'value2Label', 'value2Title', 'value2Cta',
+          'value3Label', 'value3Title', 'heroPhotoUrl', 'updatedBy', 'updatedAt'
+        ]) &&
+        isStr(data.heroKicker, 120) &&
+        isNonEmptyStr(data.heroTitleLine1, 80) &&
+        isStr(data.heroTitleAccent, 80) &&
+        isStr(data.heroCopy, 400) &&
+        isNonEmptyStr(data.heroCtaPrimary, 50) &&
+        isNonEmptyStr(data.heroCtaSecondary, 50) &&
+        isNonEmptyStr(data.heroCtaTertiary, 50) &&
+        isStr(data.heroBottomLink, 80) &&
+        isStr(data.heroBottomNote, 80) &&
+        isStr(data.value1Label, 60) &&
+        isStr(data.value1Title, 80) &&
+        isStr(data.value2Label, 60) &&
+        isStr(data.value2Title, 80) &&
+        isStr(data.value2Cta, 80) &&
+        isStr(data.value3Label, 60) &&
+        isStr(data.value3Title, 80) &&
+        (!('heroPhotoUrl' in data) || isSafeImageUrl(data.heroPhotoUrl)) &&
+        isValidAudit(data);
+    }
+
+    function isValidSiteServices(data) {
+      return data.keys().hasAll([
+          'expertiseEyebrow', 'expertiseHeading', 'expertiseCopy',
+          'service1Type', 'service1Title', 'service1Copy', 'service1Cta',
+          'service2Type', 'service2Title', 'service2Copy', 'service2Cta',
+          'service3Type', 'service3Title', 'service3Copy', 'service3Cta',
+          'service4Type', 'service4Title', 'service4Copy', 'service4Cta',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'expertiseEyebrow', 'expertiseHeading', 'expertiseCopy',
+          'service1Type', 'service1Title', 'service1Copy', 'service1Cta',
+          'service2Type', 'service2Title', 'service2Copy', 'service2Cta',
+          'service3Type', 'service3Title', 'service3Copy', 'service3Cta',
+          'service4Type', 'service4Title', 'service4Copy', 'service4Cta',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        isStr(data.expertiseEyebrow, 60) &&
+        isNonEmptyStr(data.expertiseHeading, 120) &&
+        isStr(data.expertiseCopy, 400) &&
+        isStr(data.service1Type, 60) && isNonEmptyStr(data.service1Title, 80) && isStr(data.service1Copy, 300) && isStr(data.service1Cta, 50) &&
+        isStr(data.service2Type, 60) && isNonEmptyStr(data.service2Title, 80) && isStr(data.service2Copy, 300) && isStr(data.service2Cta, 50) &&
+        isStr(data.service3Type, 60) && isNonEmptyStr(data.service3Title, 80) && isStr(data.service3Copy, 300) && isStr(data.service3Cta, 50) &&
+        isStr(data.service4Type, 60) && isNonEmptyStr(data.service4Title, 80) && isStr(data.service4Copy, 300) && isStr(data.service4Cta, 50) &&
+        isValidAudit(data);
+    }
+
+    function isValidSiteSections(data) {
+      return data.keys().hasAll([
+          'transformEyebrow', 'transformHeading', 'transformCopy', 'transformNote',
+          'masterplanEyebrow', 'masterplanHeading', 'masterplanCopy',
+          'marketEyebrow', 'marketHeadingLine1', 'marketHeadingAccent', 'marketCopy', 'marketNote',
+          'marketStripHeading', 'marketStripCopy', 'marketStripCta',
+          'landHomeEyebrow', 'landHomeHeading', 'landHomeCopy',
+          'projectsEyebrow', 'projectsHeading', 'projectsCopy',
+          'aboutEyebrow', 'aboutHeading', 'aboutCopy', 'aboutCta',
+          'aboutStep1Title', 'aboutStep1Copy', 'aboutStep2Title', 'aboutStep2Copy', 'aboutStep3Title', 'aboutStep3Copy',
+          'contactEyebrow', 'contactHeading', 'contactCopy', 'contactCta',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'transformEyebrow', 'transformHeading', 'transformCopy', 'transformNote',
+          'masterplanEyebrow', 'masterplanHeading', 'masterplanCopy',
+          'marketEyebrow', 'marketHeadingLine1', 'marketHeadingAccent', 'marketCopy', 'marketNote',
+          'marketStripHeading', 'marketStripCopy', 'marketStripCta',
+          'landHomeEyebrow', 'landHomeHeading', 'landHomeCopy',
+          'projectsEyebrow', 'projectsHeading', 'projectsCopy',
+          'aboutEyebrow', 'aboutHeading', 'aboutCopy', 'aboutCta',
+          'aboutStep1Title', 'aboutStep1Copy', 'aboutStep2Title', 'aboutStep2Copy', 'aboutStep3Title', 'aboutStep3Copy',
+          'contactEyebrow', 'contactHeading', 'contactCopy', 'contactCta',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        isStr(data.transformEyebrow, 60) && isNonEmptyStr(data.transformHeading, 120) && isStr(data.transformCopy, 400) && isStr(data.transformNote, 260) &&
+        isStr(data.masterplanEyebrow, 60) && isNonEmptyStr(data.masterplanHeading, 120) && isStr(data.masterplanCopy, 400) &&
+        isStr(data.marketEyebrow, 60) && isNonEmptyStr(data.marketHeadingLine1, 80) && isStr(data.marketHeadingAccent, 80) && isStr(data.marketCopy, 400) && isStr(data.marketNote, 300) &&
+        isStr(data.marketStripHeading, 100) && isStr(data.marketStripCopy, 260) && isStr(data.marketStripCta, 60) &&
+        isStr(data.landHomeEyebrow, 60) && isNonEmptyStr(data.landHomeHeading, 120) && isStr(data.landHomeCopy, 400) &&
+        isStr(data.projectsEyebrow, 60) && isNonEmptyStr(data.projectsHeading, 120) && isStr(data.projectsCopy, 400) &&
+        isStr(data.aboutEyebrow, 60) && isNonEmptyStr(data.aboutHeading, 120) && isStr(data.aboutCopy, 800) && isStr(data.aboutCta, 60) &&
+        isStr(data.aboutStep1Title, 80) && isStr(data.aboutStep1Copy, 260) &&
+        isStr(data.aboutStep2Title, 80) && isStr(data.aboutStep2Copy, 260) &&
+        isStr(data.aboutStep3Title, 80) && isStr(data.aboutStep3Copy, 260) &&
+        isStr(data.contactEyebrow, 60) && isNonEmptyStr(data.contactHeading, 120) && isStr(data.contactCopy, 300) && isStr(data.contactCta, 60) &&
+        isValidAudit(data);
+    }
+
+    function isValidSiteTeam(data) {
+      return data.keys().hasAll([
+          'heroEyebrow', 'heroHeadingLine1', 'heroHeadingAccent', 'heroCopy',
+          'directorInitials', 'directorName', 'directorRole', 'directorBio',
+          'directorFocus', 'directorCredentials', 'directorEmail', 'staffNote',
+          'ctaEyebrow', 'ctaHeading', 'ctaCopy', 'ctaButton',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'heroEyebrow', 'heroHeadingLine1', 'heroHeadingAccent', 'heroCopy',
+          'directorInitials', 'directorName', 'directorRole', 'directorBio',
+          'directorFocus', 'directorCredentials', 'directorEmail', 'staffNote',
+          'ctaEyebrow', 'ctaHeading', 'ctaCopy', 'ctaButton', 'directorPhotoUrl',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        isStr(data.heroEyebrow, 60) &&
+        isNonEmptyStr(data.heroHeadingLine1, 80) &&
+        isStr(data.heroHeadingAccent, 80) &&
+        isStr(data.heroCopy, 400) &&
+        isStr(data.directorInitials, 4) &&
+        isNonEmptyStr(data.directorName, 80) &&
+        isNonEmptyStr(data.directorRole, 80) &&
+        isStr(data.directorBio, 600) &&
+        isStr(data.directorFocus, 160) &&
+        isStr(data.directorCredentials, 160) &&
+        isValidEmail(data.directorEmail) &&
+        isStr(data.staffNote, 360) &&
+        isStr(data.ctaEyebrow, 60) &&
+        isStr(data.ctaHeading, 120) &&
+        isStr(data.ctaCopy, 300) &&
+        isStr(data.ctaButton, 60) &&
+        (!('directorPhotoUrl' in data) || isSafeImageUrl(data.directorPhotoUrl)) &&
+        isValidAudit(data);
+    }
+
+    function isValidListing(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'location', 'price', 'area', 'status',
+          'visibility', 'featured', 'description', 'features', 'image',
+          'photoUrl', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'category', 'location', 'price', 'area', 'status',
+          'visibility', 'featured', 'description', 'features', 'image',
+          'photoUrl', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyStr(data.title, 90) &&
+        data.category in ['Residential land', 'Development site', 'Home', 'Investment opportunity'] &&
+        isNonEmptyStr(data.location, 90) &&
+        isValidNumOrNull(data.price, 0, 1000000000) &&
+        isValidNumOrNull(data.area, 0, 100000000) &&
+        data.status in ['Available', 'Under offer', 'Reserved', 'Sold'] &&
+        data.visibility in ['shown', 'hidden'] &&
+        data.featured is bool &&
+        isNonEmptyStr(data.description, 1000) &&
+        isValidStrList(data.features, 15) &&
+        data.image in ['hillside', 'land', 'home', 'rental', 'plan'] &&
+        isSafeImageUrl(data.photoUrl) &&
+        data.createdAt is timestamp &&
+        isValidAudit(data);
+    }
+
+    function isValidMasterplanLot(data) {
+      return data.keys().hasAll(['area', 'price', 'status', 'description', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['area', 'price', 'status', 'description', 'updatedBy', 'updatedAt']) &&
+        ((data.area is int || data.area is float) && data.area >= 1 && data.area <= 1000000) &&
+        isValidNumOrNull(data.price, 0, 100000000) &&
+        data.status in ['Available', 'Reserved', 'Sold'] &&
+        isStr(data.description, 400) &&
+        isValidAudit(data);
+    }
+
+    function isValidCaseStudy(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'crop', 'type', 'summary', 'intro',
+          'challenge', 'approach', 'outcome',
+          'step1Title', 'step1Copy', 'step2Title', 'step2Copy', 'step3Title', 'step3Copy',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'category', 'crop', 'type', 'summary', 'intro',
+          'challenge', 'approach', 'outcome', 'body',
+          'step1Title', 'step1Copy', 'step2Title', 'step2Copy', 'step3Title', 'step3Copy',
+          'photoUrl', 'gallery', 'galleryMode', 'updatedBy', 'updatedAt'
+        ]) &&
+        isNonEmptyStr(data.title, 100) &&
+        isNonEmptyStr(data.category, 60) &&
+        data.crop in ['crop-road', 'crop-subdivision', 'crop-rental', 'crop-land', 'crop-architecture', 'crop-construction', 'crop-investment'] &&
+        isNonEmptyStr(data.type, 80) &&
+        isStr(data.summary, 260) &&
+        isStr(data.intro, 360) &&
+        isStr(data.challenge, 600) &&
+        isStr(data.approach, 600) &&
+        isStr(data.outcome, 600) &&
+        (!('body' in data) || isStr(data.body, 8000)) &&
+        isStr(data.step1Title, 80) && isStr(data.step1Copy, 220) &&
+        isStr(data.step2Title, 80) && isStr(data.step2Copy, 220) &&
+        isStr(data.step3Title, 80) && isStr(data.step3Copy, 220) &&
+        (!('photoUrl' in data) || isSafeImageUrl(data.photoUrl)) &&
+        (!('gallery' in data) || isValidGallery(data.gallery)) &&
+        (!('galleryMode' in data) || data.galleryMode in ['grid', 'carousel', 'slideshow']) &&
+        isValidAudit(data);
+    }
+
+    function isValidTransformationStage(data) {
+      return data.keys().hasAll(['order', 'label', 'title', 'description', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['order', 'label', 'title', 'description', 'updatedBy', 'updatedAt']) &&
+        ((data.order is int || data.order is float) && data.order >= 0 && data.order <= 10) &&
+        isNonEmptyStr(data.label, 60) &&
+        isNonEmptyStr(data.title, 100) &&
+        isNonEmptyStr(data.description, 400) &&
+        isValidAudit(data);
+    }
+
+    function isValidTeamRole(data) {
+      return data.keys().hasAll([
+          'group', 'order', 'name', 'role', 'status', 'copy',
+          'placeholder', 'focus', 'link', 'linkText', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'group', 'order', 'name', 'role', 'status', 'copy',
+          'placeholder', 'focus', 'link', 'linkText', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.group in ['internal', 'external'] &&
+        ((data.order is int || data.order is float) && data.order >= 0 && data.order <= 20) &&
+        isNonEmptyStr(data.name, 100) &&
+        isNonEmptyStr(data.role, 100) &&
+        isStr(data.status, 120) &&
+        isNonEmptyStr(data.copy, 600) &&
+        isStr(data.placeholder, 240) &&
+        isValidStrList(data.focus, 8) &&
+        isSafeLink(data.link) &&
+        isStr(data.linkText, 80) &&
+        isValidAudit(data);
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['title', 'url', 'alt', 'category', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'url', 'alt', 'category', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        isNonEmptyStr(data.title, 100) &&
+        isNonEmptyStr(data.url, 500) &&
+        isSafeImageUrl(data.url) &&
+        isStr(data.alt, 200) &&
+        data.category in ['Property', 'Hero', 'Architecture', 'Team', 'General'] &&
+        data.createdAt is timestamp &&
+        isValidAudit(data);
+    }
+
+    function isValidRevision(data) {
+      return data.keys().hasAll(['targetType', 'targetId', 'summary', 'authorEmail', 'payload', 'updatedBy', 'createdAt']) &&
+        data.keys().hasOnly(['targetType', 'targetId', 'summary', 'authorEmail', 'payload', 'updatedBy', 'createdAt']) &&
+        data.targetType in ['contact', 'hero', 'services', 'sections', 'team', 'listing', 'lot', 'case', 'stage', 'role'] &&
+        isValidId(data.targetId) &&
+        isNonEmptyStr(data.summary, 140) &&
+        isValidEmail(data.authorEmail) &&
+        data.payload is map &&
+        data.payload.size() <= 80 &&
+        data.updatedBy is string &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Authorized Admin Registry (strictly admin-only)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(adminUid) && isValidAdminUser(incoming()) && isAdmin() &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isValidId(adminUid) && isValidAdminUser(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'label']) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().addedBy == existing().addedBy;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // Public Site Content Documents
+    match /siteContent/contact {
+      allow get: if true;
+      allow create: if isSignedIn() && isValidSiteContact(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidSiteContact(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'wordmarkSub', 'tagline', 'addressLine1', 'addressLine2',
+          'phoneDisplay', 'whatsappNumber', 'email', 'copyrightText', 'footerNote',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    match /siteContent/hero {
+      allow get: if true;
+      allow create: if isSignedIn() && isValidSiteHero(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidSiteHero(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroKicker', 'heroTitleLine1', 'heroTitleAccent', 'heroCopy',
+          'heroCtaPrimary', 'heroCtaSecondary', 'heroCtaTertiary',
+          'heroBottomLink', 'heroBottomNote',
+          'value1Label', 'value1Title', 'value2Label', 'value2Title', 'value2Cta',
+          'value3Label', 'value3Title', 'heroPhotoUrl', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    match /siteContent/services {
+      allow get: if true;
+      allow create: if isSignedIn() && isValidSiteServices(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidSiteServices(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'expertiseEyebrow', 'expertiseHeading', 'expertiseCopy',
+          'service1Type', 'service1Title', 'service1Copy', 'service1Cta',
+          'service2Type', 'service2Title', 'service2Copy', 'service2Cta',
+          'service3Type', 'service3Title', 'service3Copy', 'service3Cta',
+          'service4Type', 'service4Title', 'service4Copy', 'service4Cta',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    match /siteContent/sections {
+      allow get: if true;
+      allow create: if isSignedIn() && isValidSiteSections(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidSiteSections(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'transformEyebrow', 'transformHeading', 'transformCopy', 'transformNote',
+          'masterplanEyebrow', 'masterplanHeading', 'masterplanCopy',
+          'marketEyebrow', 'marketHeadingLine1', 'marketHeadingAccent', 'marketCopy', 'marketNote',
+          'marketStripHeading', 'marketStripCopy', 'marketStripCta',
+          'landHomeEyebrow', 'landHomeHeading', 'landHomeCopy',
+          'projectsEyebrow', 'projectsHeading', 'projectsCopy',
+          'aboutEyebrow', 'aboutHeading', 'aboutCopy', 'aboutCta',
+          'aboutStep1Title', 'aboutStep1Copy', 'aboutStep2Title', 'aboutStep2Copy', 'aboutStep3Title', 'aboutStep3Copy',
+          'contactEyebrow', 'contactHeading', 'contactCopy', 'contactCta',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    match /siteContent/team {
+      allow get: if true;
+      allow create: if isSignedIn() && isValidSiteTeam(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidSiteTeam(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroEyebrow', 'heroHeadingLine1', 'heroHeadingAccent', 'heroCopy',
+          'directorInitials', 'directorName', 'directorRole', 'directorBio',
+          'directorFocus', 'directorCredentials', 'directorEmail', 'staffNote',
+          'ctaEyebrow', 'ctaHeading', 'ctaCopy', 'ctaButton', 'directorPhotoUrl',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    // Property Listings (drafts protected; only shown listings readable publicly)
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (existing().visibility == 'shown' || isAdmin());
+      allow list: if resource.data.visibility == 'shown' || isAdmin();
+      allow create: if isSignedIn() && isValidId(listingId) && isValidListing(incoming()) && isAdmin() &&
+        incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isValidId(listingId) && isValidListing(incoming()) && isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'location', 'price', 'area', 'status',
+          'visibility', 'featured', 'description', 'features', 'image',
+          'photoUrl', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(listingId) && isAdmin();
+    }
+
+    // Masterplan Parcels (A-F)
+    match /masterplanLots/{lotId} {
+      allow get: if isValidId(lotId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(lotId) && isValidMasterplanLot(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(lotId) && isValidMasterplanLot(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'area', 'price', 'status', 'description', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(lotId) && isAdmin();
+    }
+
+    // Case Studies
+    match /caseStudies/{caseId} {
+      allow get: if isValidId(caseId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(caseId) && isValidCaseStudy(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(caseId) && isValidCaseStudy(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'crop', 'type', 'summary', 'intro',
+          'challenge', 'approach', 'outcome', 'body',
+          'step1Title', 'step1Copy', 'step2Title', 'step2Copy', 'step3Title', 'step3Copy',
+          'photoUrl', 'gallery', 'galleryMode', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(caseId) && isAdmin();
+    }
+
+    // Transformation Stages (0-4)
+    match /transformationStages/{stageId} {
+      allow get: if isValidId(stageId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(stageId) && isValidTransformationStage(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(stageId) && isValidTransformationStage(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'order', 'label', 'title', 'description', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(stageId) && isAdmin();
+    }
+
+    // Team Roles & Specialist Disciplines
+    match /teamRoles/{roleId} {
+      allow get: if isValidId(roleId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(roleId) && isValidTeamRole(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(roleId) && isValidTeamRole(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'group', 'order', 'name', 'role', 'status', 'copy',
+          'placeholder', 'focus', 'link', 'linkText', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(roleId) && isAdmin();
+    }
+
+    // Media Library (reusable verified image URLs)
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(mediaId) && isValidMedia(incoming()) && isAdmin() &&
+        incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isValidId(mediaId) && isValidMedia(incoming()) && isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'url', 'alt', 'category', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+
+    // Content Revisions (immutable audit snapshots, strictly admin-only)
+    match /revisions/{revisionId} {
+      allow get: if isValidId(revisionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(revisionId) && isValidRevision(incoming()) && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(revisionId) && isAdmin();
+    }
+  }
+}

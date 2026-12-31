@@ -8,8 +8,50 @@ const dialog=$("#inquiry-dialog"),form=$("#inquiry-form");let opener;
 $$("[data-inquiry]").forEach(button=>button.addEventListener("click",()=>{opener=button;form.elements.type.value=button.dataset.inquiry;dialog.showModal();form.elements.name.focus()}));
 $(".close-dialog").addEventListener("click",()=>dialog.close());
 dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener("close",()=>opener?.focus());
-form.addEventListener("submit",e=>{e.preventDefault();const d=new FormData(form);const msg=["Hello Lerone Enterprises, I would like to discuss a potential project.","Inquiry type: "+d.get("type"),"Name: "+d.get("name"),"Contact: "+d.get("contact"),"Location: "+(d.get("location")||"Not specified"),"Project: "+d.get("description")].join("\n");if(e.submitter?.dataset.channel==="email"){location.href="mailto:kareem@leronegroup.com?subject="+encodeURIComponent("Lerone inquiry: "+d.get("type"))+"&body="+encodeURIComponent(msg)}else{window.open("https://wa.me/17215220546?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer")}});
-$$("[data-filter]").forEach(b=>b.addEventListener("click",()=>{$$("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));$$(".project").forEach(x=>x.hidden=b.dataset.filter!=="all"&&x.dataset.category!==b.dataset.filter)}));
+form.addEventListener("submit",e=>{e.preventDefault();const d=new FormData(form);const contact=window.LERONE_CONTACT||{phone:"17215220546",email:"kareem@leronegroup.com"};const msg=["Hello Lerone Enterprises, I would like to discuss a potential project.","Inquiry type: "+d.get("type"),"Name: "+d.get("name"),"Contact: "+d.get("contact"),"Location: "+(d.get("location")||"Not specified"),"Project: "+d.get("description")].join("\n");if(e.submitter?.dataset.channel==="email"){location.href="mailto:"+contact.email+"?subject="+encodeURIComponent("Lerone inquiry: "+d.get("type"))+"&body="+encodeURIComponent(msg)}else{window.open("https://wa.me/"+contact.phone+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer")}});
+const projectsTrack=$("#projects-track"),projectsPrev=$("#projects-prev"),projectsNext=$("#projects-next"),projectsBar=$("#projects-carousel-bar"),projectsDots=$("#projects-dots"),projectsCount=$("#projects-count");
+let projRaf=0;
+function visibleProjects(){return projectsTrack?Array.from(projectsTrack.querySelectorAll(".project")).filter(el=>!el.hidden):[]}
+function updateProjectsCarousel(){
+ if(!projectsTrack)return;
+ const cards=visibleProjects();
+ const maxScroll=Math.max(0,projectsTrack.scrollWidth-projectsTrack.clientWidth);
+ const canScroll=maxScroll>6;
+ if(projectsPrev){projectsPrev.hidden=!canScroll;projectsPrev.disabled=projectsTrack.scrollLeft<=4}
+ if(projectsNext){projectsNext.hidden=!canScroll;projectsNext.disabled=projectsTrack.scrollLeft>=maxScroll-4}
+ if(projectsCount)projectsCount.textContent=cards.length===1?"1 project":cards.length+" projects";
+ if(projectsBar)projectsBar.hidden=!canScroll;
+ if(projectsDots&&canScroll){
+  const stepWidth=cards[0]?cards[0].getBoundingClientRect().width+22:Math.max(260,projectsTrack.clientWidth);
+  const stops=Math.max(2,Math.round(maxScroll/stepWidth)+1);
+  if(projectsDots.childElementCount!==stops){
+   projectsDots.innerHTML="";
+   for(let i=0;i<stops;i++){
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.setAttribute("aria-label","Show projects starting at position "+(i+1));
+    btn.addEventListener("click",()=>{const target=i===stops-1?maxScroll:i*stepWidth;projectsTrack.scrollTo({left:target,behavior:"smooth"})});
+    projectsDots.appendChild(btn);
+   }
+  }
+  const activeIdx=Math.min(stops-1,Math.max(0,Math.round((projectsTrack.scrollLeft/maxScroll)*(stops-1))));
+  Array.from(projectsDots.children).forEach((d,i)=>d.setAttribute("aria-current",String(i===activeIdx)));
+ }
+}
+function queueProjectsUpdate(){if(!projRaf){projRaf=requestAnimationFrame(()=>{projRaf=0;updateProjectsCarousel()})}}
+function scrollProjectsBy(dir){
+ if(!projectsTrack)return;
+ const cards=visibleProjects();
+ const step=cards[0]?cards[0].getBoundingClientRect().width+22:Math.max(260,projectsTrack.clientWidth*0.85);
+ projectsTrack.scrollBy({left:dir*step,behavior:"smooth"});
+}
+projectsPrev?.addEventListener("click",()=>scrollProjectsBy(-1));
+projectsNext?.addEventListener("click",()=>scrollProjectsBy(1));
+projectsTrack?.addEventListener("scroll",queueProjectsUpdate,{passive:true});
+window.addEventListener("resize",queueProjectsUpdate);
+window.addEventListener("lerone:projects-updated",()=>{if(projectsTrack)projectsTrack.scrollLeft=0;updateProjectsCarousel()});
+$$("[data-filter]").forEach(b=>b.addEventListener("click",()=>{$$("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));$$(".project").forEach(x=>x.hidden=b.dataset.filter!=="all"&&x.dataset.category!==b.dataset.filter);if(projectsTrack)projectsTrack.scrollLeft=0;updateProjectsCarousel()}));
+updateProjectsCarousel();
 $("#year").textContent=new Date().getFullYear();
 const stages=[
 ["Existing terrain","Understand the land.","Assess terrain, access, constraints and development potential before making decisions."],
@@ -40,5 +82,7 @@ function drawPlan(){
  x.fillStyle="#132f34d9";x.fillRect(20,18,156,26);x.fillStyle="#e0f0e8";x.font="bold 11px Arial";x.fillText("LERONE • SITE STUDY",30,35);x.fillStyle="#e0f0e8";x.font="11px Arial";x.fillText("N",655,30);poly(x,[[660,36],[652,61],[660,56],[668,61]],"#e5efdf");
  x.restore()
 }
-function showStage(n){stage=Math.min(4,Math.max(0,n));$("#plan-label").textContent=stages[stage][0];$("#stage-title").textContent=stages[stage][1];$("#stage-desc").textContent=stages[stage][2];$("#step-count").textContent=String(stage+1).padStart(2,"0")+" / 05";$("#progress-fill").style.width=(stage+1)*20+"%";$$("[data-stage]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.stage===stage)));$("#prev").disabled=stage===0;$("#next").disabled=stage===4;$("#next").textContent=stage===4?"Final stage":"Next stage";drawPlan()}
+function showStage(n){stage=Math.min(stages.length-1,Math.max(0,n));$("#plan-label").textContent=stages[stage][0];$("#stage-title").textContent=stages[stage][1];const sd=$("#stage-desc");if(sd){sd.classList.add("rich-content");if(window.leroneRenderRich)window.leroneRenderRich(sd,stages[stage][2]);else sd.textContent=stages[stage][2]}$("#step-count").textContent=String(stage+1).padStart(2,"0")+" / "+String(stages.length).padStart(2,"0");$("#progress-fill").style.width=(stage+1)*(100/stages.length)+"%";$$("[data-stage]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.stage===stage)));$("#prev").disabled=stage===0;$("#next").disabled=stage===stages.length-1;$("#next").textContent=stage===stages.length-1?"Final stage":"Next stage";drawPlan()}
+window.showStage=showStage;
+window.leroneSetStages=list=>{if(!Array.isArray(list)||!list.length)return;list.slice(0,5).forEach((s,i)=>{if(stages[i])stages[i]=[s.label||stages[i][0],s.title||stages[i][1],s.description||stages[i][2]]});$$("[data-stage]").forEach((b,i)=>{if(stages[i])b.textContent=stages[i][0]});showStage(stage)};
 $$("[data-stage]").forEach(b=>b.addEventListener("click",()=>showStage(+b.dataset.stage)));$("#prev").addEventListener("click",()=>showStage(stage-1));$("#next").addEventListener("click",()=>showStage(stage+1));const resize=()=>{$$(".topo").forEach(drawTopo);drawPlan()};new ResizeObserver(resize).observe(canvas);window.addEventListener("resize",resize);showStage(0);resize();

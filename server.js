@@ -8,10 +8,24 @@ const __dirname = path.dirname(__filename);
 const publicDir = path.join(__dirname, 'public');
 const distDir = path.join(__dirname, 'dist');
 const staticDir = fs.existsSync(path.join(publicDir, 'index.html')) ? publicDir : distDir;
+const firebaseConfigPath = path.join(__dirname, 'firebase-applet-config.json');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 
 const app = express();
+
+// Expose only the public Firebase web config JSON required by client SDK
+app.get('/firebase-applet-config.json', (req, res) => {
+  if (!fs.existsSync(firebaseConfigPath)) {
+    return res.status(404).json({ error: 'Firebase configuration not found' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('application/json').sendFile(firebaseConfigPath);
+});
+
+app.get(['/admin', '/admin/', '/dashboard'], (req, res) => {
+  res.redirect(302, '/dashboard.html');
+});
 
 app.use(express.static(staticDir));
 
